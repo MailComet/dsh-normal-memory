@@ -1,0 +1,57 @@
+{
+  "name": "dsh-normal-memory",
+  "version": "0.1.0",
+  "description": "Normal Memory — local-first, file-native long-term memory for DeepSeek Harness Desktop. Markdown is the source of truth; no vectors, no background agents.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "memory",
+    "local-first",
+    "markdown"
+  ],
+  "license": "MIT",
+  "author": "MailComet",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MailComet/dsh-normal-memory.git"
+  },
+  "homepage": "https://github.com/MailComet/dsh-normal-memory#readme",
+  "bugs": {
+    "url": "https://github.com/MailComet/dsh-normal-memory/issues"
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.1 <0.3.0-0",
+    "node": ">=24"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
+    "@deepseek-ai/schemastery": "~3.19.0"
+  }
+}

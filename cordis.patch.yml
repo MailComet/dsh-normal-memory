@@ -1,0 +1,13 @@
+# Normal Memory: a single self-contained bundle. The inserted row mounts this
+# package's own Cordis plugin. Defaults live here; override in the profile patch.
+- insert:
+    - id: normal-memory
+      name: dsh-normal-memory
+      config:
+        home: ''
+        injectBudgetBytes: 8000
+        projectShare: 0.6
+        cardBudgetBytes: 1200
+        maxCards: 3
+        staleAfterDays: 90
+        enableMaintenance: true
