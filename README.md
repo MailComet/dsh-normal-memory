@@ -4,6 +4,18 @@ Normal Memory（普通记忆）— 面向 DeepSeek Harness Desktop 的本地优�
 
 定位：不神奇。Markdown 是事实源，BM25 检索，显式写入，没有向量，没有后台智能体。
 
+## 安装
+
+要求 DSH 桌面端 `>= 0.2.2-rc.1 < 0.3.0-0`。在插件页的安装入口粘贴下面这条地址：
+
+```
+https://github.com/MailComet/dsh-normal-memory/releases/latest/download/dsh-normal-memory.tgz
+```
+
+装好后插件页出现 `normal-memory` 条目，重启桌面端生效。指定版本见 [Releases](https://github.com/MailComet/dsh-normal-memory/releases)。
+
+也可以使用本地构建出的 `<name>-<version>.tgz`，或克隆本仓库后直接选择仓库根目录（`lib/` 已随仓库提供）。通过 tarball 安装的插件在插件页没有“更新”按钮，升级时用新版本的地址重新安装即可。
+
 ## 设计要点
 
 - **文件即事实源**：记忆是 `~/.dsh/memory` 下带 YAML frontmatter 的 Markdown；`MEMORY.md` 与 `index/` 是可重建的派生索引。
@@ -64,7 +76,3 @@ pnpm pack    # 出 tarball
 ```
 
 运行时依赖由 DSH 桌面端提供（cordis ~4.1.0、dsh-tools/dsh-llm 0.2.2-rc.5、schemastery），唯一自带依赖是 js-yaml。无原生模块。
-
-## 安装（桌面端）
-
-插件页 → 安装 → 选择构建出的 `dsh-normal-memory-0.1.0.tgz`，或克隆本仓库后直接选择仓库根目录（`lib/` 已随仓库提供）。安装后重启桌面端生效。
