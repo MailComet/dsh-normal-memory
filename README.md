@@ -6,15 +6,21 @@ Normal Memory（普通记忆）— 面向 DeepSeek Harness Desktop 的本地优�
 
 ## 安装
 
-要求 DSH 桌面端 `>= 0.2.2-rc.1 < 0.3.0-0`。在插件页的安装入口粘贴下面这条地址：
+要求 DSH 桌面端 `>= 0.2.2-rc.1 < 0.3.0-0`。在插件页的安装入口粘贴稳定地址（始终指向最新版）：
 
 ```
-https://github.com/MailComet/dsh-normal-memory/releases/latest/download/dsh-normal-memory.tgz
+https://sxyz.dev/dl/dsh/dsh-normal-memory.tgz
 ```
 
-装好后插件页出现 `normal-memory` 条目，重启桌面端生效。指定版本见 [Releases](https://github.com/MailComet/dsh-normal-memory/releases)。
+装好后插件页出现 `normal-memory` 条目，重启桌面端生效。要固定版本时用版本化地址：
 
-也可以使用本地构建出的 `<name>-<version>.tgz`，或克隆本仓库后直接选择仓库根目录（`lib/` 已随仓库提供）。通过 tarball 安装的插件在插件页没有“更新”按钮，升级时用新版本的地址重新安装即可。
+```
+https://sxyz.dev/dl/dsh/dsh-normal-memory-0.1.0.tgz
+```
+
+校验和：`https://sxyz.dev/dl/dsh/SHA256SUMS`。GitHub Release 里也有同样的 tarball（`releases/latest/download/dsh-normal-memory.tgz` 或按 tag 取版本化文件）。
+
+也可以使用本地构建出的 `<name>-<version>.tgz`，或克隆本仓库后直接选择仓库根目录（`lib/` 已随仓库提供）。通过 tarball 安装的插件在插件页没有“更新”按钮，升级时用同一条稳定地址再添加一次即可。
 
 ## 设计要点
 
