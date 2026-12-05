@@ -1,5 +1,5 @@
 // Version and format constants shared by the store, indexer, snapshot and migration.
-export const PLUGIN_VERSION = '0.2.4'
+export const PLUGIN_VERSION = '0.2.5'
 export const SCHEMA_VERSION = 2
 export const SNAPSHOT_VERSION = 2
 export const INDEX_VERSION = 2
