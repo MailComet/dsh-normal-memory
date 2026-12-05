@@ -181,6 +181,25 @@ window.__ModuleLoader__.load({
       }, children)
     }
 
+    // Remix Icon (`add-line` / `subtract-line`, Apache-2.0), inlined to keep the
+    // client bundle dependency-free and the glyph centered inside its button.
+    const ICON_PATHS = {
+      'add-line': 'M11 11V5H13V11H19V13H13V19H11V13H5V11H11Z',
+      'subtract-line': 'M5 11V13H19V11H5Z',
+    }
+
+    function Icon({ name, size = 16 }) {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: size,
+        height: size,
+        fill: 'currentColor',
+        'aria-hidden': 'true',
+        focusable: 'false',
+        style: { display: 'block' },
+      }, h('path', { d: ICON_PATHS[name] }))
+    }
+
     function Badge({ children }) {
       return h('span', { style: S.badge }, children)
     }
@@ -307,12 +326,17 @@ window.__ModuleLoader__.load({
         h(Button, { onClick: () => { void load() }, disabled: loading || busy }, t('refresh')),
         h('button', {
           type: 'button',
-          style: { ...S.button, marginLeft: 'auto', minWidth: '28px', fontWeight: 600 },
+          style: {
+            ...S.button,
+            width: '26px', height: '26px', minWidth: '26px', padding: 0,
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            lineHeight: 1, marginLeft: 'auto',
+          },
           onClick: () => setCollapsed(value => !value),
           title: collapsed ? t('expand') : t('collapse'),
           'aria-label': collapsed ? t('expand') : t('collapse'),
           'aria-expanded': !collapsed,
-        }, collapsed ? '+' : '−'),
+        }, h(Icon, { name: collapsed ? 'add-line' : 'subtract-line' })),
       )
 
       if (collapsed) return h('div', { style: S.card }, header)

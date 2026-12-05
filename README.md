@@ -225,3 +225,5 @@ pnpm pack     # 出 tarball
 ## License
 
 MIT
+
+界面中的加/减图标来自 [Remix Icon](https://remixicon.com/)（Apache-2.0）的 `add-line` 与 `subtract-line`。
