@@ -63,7 +63,7 @@ test('pre-step injects a frozen snapshot once and core projection is available',
   assert.ok(!second.messages.some(item => item.source?.kind === 'normal-memory'), 'no duplicate injection')
 })
 
-test('turn end writes handoff and captures heuristic candidates', async (t) => {
+test('turn end writes handoff and captures heuristic memories', async (t) => {
   const env = await makeStore({ enableMaintenance: false, autoCapture: 'heuristic' })
   t.after(env.cleanup)
   const { ctx, listeners } = fakeCtx({ cwd: env.cwd })
@@ -83,11 +83,11 @@ test('turn end writes handoff and captures heuristic candidates', async (t) => {
   const handoff = await store.readHandoff(scope.name)
   assert.ok(handoff)
   assert.match(handoff.text, /systemd|部署方式/)
-  const inbox = await store.listInbox('inbox', env.cwd)
-  assert.ok(inbox.some(item => /systemd/.test(item.body)))
+  const entries = await store.listAllEntries()
+  assert.ok(entries.some(item => /systemd/.test(item.body)))
 })
 
-test('plugin tolerates missing commands service and approval service', async (t) => {
+test('plugin writes without commands or approval services', async (t) => {
   const env = await makeStore({ enableMaintenance: false })
   t.after(env.cleanup)
   const { ctx, tools } = fakeCtx({ cwd: env.cwd, approval: null })
@@ -96,8 +96,8 @@ test('plugin tolerates missing commands service and approval service', async (t)
   await apply(ctx, { home: env.home, enableMaintenance: false })
   const tool = tools.find(item => item.name === 'memory_write')
   const result = await tool.execute(
-    { title: 'No approval', body: '审批不可用时应回退到候选箱。', scope: 'global', commit: true },
+    { title: 'No approval', body: '插件应直接写入记忆。', scope: 'global' },
     { agent: { session: fakeSession('no-approval') }, signal: new AbortController().signal },
   )
-  assert.match(result, /候选箱/)
+  assert.match(result, /已写入记忆/)
 })

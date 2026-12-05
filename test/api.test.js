@@ -99,7 +99,7 @@ test('review API requires confirmation for archive and supports approve', async 
   assert.equal(await env.store.read(b.id, 'inbox', env.cwd).catch(() => null), null)
 })
 
-test('review API edits only candidates and validates JSON content type', async (t) => {
+test('review API edits candidates and verified memories, and validates JSON content type', async (t) => {
   const env = await makeStore()
   t.after(env.cleanup)
   const candidate = await env.store.writeCandidate({ title: 'Edit candidate', body: '旧正文。', scope: 'global' }, env.cwd)
@@ -124,11 +124,15 @@ test('review API edits only candidates and validates JSON content type', async (
   assert.equal(wrongType.status, 415)
 
   const verified = await env.store.commit({ title: 'Verified', body: '已确认。', scope: 'global' }, env.cwd)
-  const notCandidate = await call(edit, {
+  const verifiedEdit = await call(edit, {
     method: 'POST',
-    body: JSON.stringify({ id: verified.id, scope: 'global', title: 'X', body: 'Y' }),
+    body: JSON.stringify({ id: verified.id, scope: 'global', title: 'Verified edited', body: '已确认的新正文。' }),
   })
-  assert.equal(notCandidate.status, 409)
+  assert.equal(verifiedEdit.status, 200)
+  const verifiedRead = await env.store.read(verified.id, 'global', env.cwd)
+  assert.equal(verifiedRead.entry.title, 'Verified edited')
+  assert.equal(verifiedRead.entry.body, '已确认的新正文。')
+  assert.equal((await env.store.history(verified.id, 'global', env.cwd)).length, 1)
 })
 
 test('inbox API exposes every scope newest-first', async (t) => {
@@ -139,4 +143,18 @@ test('inbox API exposes every scope newest-first', async (t) => {
   const items = await env.store.listAllInbox()
   assert.equal(items.length, 2)
   assert.deepEqual(new Set(items.map(item => item.scope)).size, 2)
+})
+
+test('memories API lists verified entries across scopes', async (t) => {
+  const env = await makeStore()
+  t.after(env.cleanup)
+  await env.store.commit({ title: 'Global fact', body: '全局事实。', scope: 'global' }, env.cwd)
+  await env.store.commit({ title: 'Project fact', body: '项目事实。', scope: 'project' }, env.cwd)
+  const { ctx, routes } = fakeServer()
+  registerReviewApi(ctx, env.store)
+  const memories = routeOf(routes, '/memories')
+  const listed = await call(memories, {})
+  assert.equal(listed.status, 200)
+  assert.equal(listed.json.items.length, 2)
+  assert.ok(listed.json.items.every(item => item.status === 'verified'))
 })

@@ -61,6 +61,7 @@ function publicItem(item) {
   return {
     id: item.id,
     scope: item.scope,
+    status: item.status,
     title: item.title,
     summary: item.summary,
     body: truncateChars(item.body ?? '', 8192),
@@ -68,9 +69,16 @@ function publicItem(item) {
     tags: item.tags ?? [],
     importance: item.importance,
     confidence: item.confidence,
+    pin: item.pin === true,
+    core: item.core === true,
     created: item.created,
+    updated: item.updated,
+    validUntil: item.validUntil ?? null,
+    lastUsed: item.lastUsed ?? null,
+    useCount: item.useCount ?? 0,
     source: item.source ?? null,
     evidence: item.evidence ?? null,
+    trust: item.trust ?? null,
   }
 }
 
@@ -102,6 +110,17 @@ export function registerReviewApi(ctx, store) {
     } catch (error) {
       ctx.logger?.warn?.('normal-memory inbox api failed: %o', error)
       sendJson(res, 500, { ok: false, error: 'failed to read inbox' })
+    }
+  })
+
+  route(`${PREFIX}/memories`, async (req, res, peer) => {
+    if (!ownerOnly(peer, res) || !methodOnly(req, res, 'GET')) return
+    try {
+      const items = (await store.listAllEntries()).slice(0, MAX_ITEMS).map(publicItem)
+      sendJson(res, 200, { ok: true, items })
+    } catch (error) {
+      ctx.logger?.warn?.('normal-memory memories api failed: %o', error)
+      sendJson(res, 500, { ok: false, error: 'failed to read memories' })
     }
   })
 
@@ -192,10 +211,6 @@ export function registerReviewApi(ctx, store) {
         sendJson(res, 404, { ok: false, error: 'entry not found' })
         return
       }
-      if (found.kind !== 'inbox') {
-        sendJson(res, 409, { ok: false, error: 'only candidates can be edited here' })
-        return
-      }
       const title = String(body.title ?? found.entry.title).trim()
       const text = String(body.body ?? found.entry.body).trim()
       if (!title || !text) {
@@ -209,7 +224,10 @@ export function registerReviewApi(ctx, store) {
         body: text,
         tags: Array.isArray(body.tags) ? body.tags : undefined,
         type: body.type ? String(body.type) : undefined,
-      }, process.cwd(), { status: 'candidate', reason: 'ui:edit' })
+      }, process.cwd(), {
+        status: found.kind === 'inbox' ? 'candidate' : 'verified',
+        reason: 'ui:edit',
+      })
       sendJson(res, 200, { ok: true, item: publicItem(result.entry) })
     } catch (error) {
       const status = Number(error?.status) || 500

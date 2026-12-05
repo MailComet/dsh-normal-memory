@@ -742,6 +742,19 @@ export class MemoryStore {
     return lists.flat().sort((a, b) => b.mtime - a.mtime)
   }
 
+  /** Every verified memory in every registered scope, newest update first. */
+  async listAllEntries() {
+    const all = []
+    for (const name of this.allScopeNames()) {
+      const entries = name === 'global' ? this.entries.global : (this.entries.projects[name] ?? [])
+      for (const entry of entries) {
+        if (entry.status !== 'verified') continue
+        all.push({ ...entry, scope: name })
+      }
+    }
+    return all.sort((a, b) => (Date.parse(b.updated ?? '') || 0) - (Date.parse(a.updated ?? '') || 0))
+  }
+
   async search(query, { scope: scopeArg = 'auto', cwd, limit, explain = false, includeExpired = false } = {}) {
     const parsed = parseQuery(query)
     const maxCards = Math.max(1, Math.min(50, limit ?? this.config.maxCards ?? 3))

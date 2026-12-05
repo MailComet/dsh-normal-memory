@@ -10,7 +10,9 @@ window.__ModuleLoader__.load({
     const zh = {
       command: '记忆',
       running: '处理中…',
-      title: '候选记忆',
+      title: '记忆',
+      memories: '记忆',
+      candidates: '候选记忆',
       refresh: '刷新',
       collapse: '收起',
       expand: '展开',
@@ -22,7 +24,10 @@ window.__ModuleLoader__.load({
       cancel: '取消',
       confirmArchive: '确认删除（归档）',
       archiveHint: '删除只会移到 archive/，不会永久删除；之后可以用 /memory restore 恢复。',
-      empty: '候选箱是空的。',
+      empty: '还没有记忆。',
+      emptyInbox: '候选箱是空的。',
+      searchPlaceholder: '搜索标题、摘要、标签…',
+      noResults: '没有匹配的记忆。',
       loading: '正在读取候选…',
       retry: '重试',
       read: '查看',
@@ -37,12 +42,14 @@ window.__ModuleLoader__.load({
       archived: '已归档',
       saved: '已保存',
       untrusted: '不可信',
-      noSelection: '先勾选候选',
+      noSelection: '先勾选记忆',
     }
     const en = {
       command: 'Memory',
       running: 'Working…',
-      title: 'Candidate memories',
+      title: 'Memories',
+      memories: 'Memories',
+      candidates: 'Candidates',
       refresh: 'Refresh',
       collapse: 'Collapse',
       expand: 'Expand',
@@ -54,7 +61,10 @@ window.__ModuleLoader__.load({
       cancel: 'Cancel',
       confirmArchive: 'Confirm delete (archive)',
       archiveHint: 'Deleting only moves the entry to archive/; nothing is permanently deleted. Restore with /memory restore.',
-      empty: 'The candidate inbox is empty.',
+      empty: 'No memories yet.',
+      emptyInbox: 'The candidate inbox is empty.',
+      searchPlaceholder: 'Search title, summary, tags…',
+      noResults: 'No matching memories.',
       loading: 'Loading candidates…',
       retry: 'Retry',
       read: 'View',
@@ -69,7 +79,7 @@ window.__ModuleLoader__.load({
       archived: 'Archived',
       saved: 'Saved',
       untrusted: 'untrusted',
-      noSelection: 'Select candidates first',
+      noSelection: 'Select memories first',
     }
 
     const S = {
@@ -215,7 +225,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function InboxPanel({ t }) {
+    function MemoryPanel({ t, mode }) {
       const [items, setItems] = useState([])
       const [loading, setLoading] = useState(true)
       const [error, setError] = useState('')
@@ -227,19 +237,20 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false)
       const [notice, setNotice] = useState('')
       const [collapsed, setCollapsed] = useState(false)
+      const [query, setQuery] = useState('')
 
       const load = useCallback(async () => {
         setLoading(true)
         setError('')
         try {
-          const data = await api('/normal-memory/api/inbox')
+          const data = await api(mode === 'memories' ? '/normal-memory/api/memories' : '/normal-memory/api/inbox')
           setItems(data.items ?? [])
         } catch (cause) {
           setError(String(cause?.message ?? cause))
         } finally {
           setLoading(false)
         }
-      }, [])
+      }, [mode])
 
       useEffect(() => { void load() }, [load])
 
@@ -247,7 +258,17 @@ window.__ModuleLoader__.load({
         () => items.filter(item => selected.includes(keyOf(item))),
         [items, selected],
       )
-      const allSelected = items.length > 0 && selected.length === items.length
+      const deleteAction = mode === 'memories' ? 'archive' : 'reject'
+      const filteredItems = useMemo(() => {
+        const needle = query.trim().toLowerCase()
+        if (!needle) return items
+        return items.filter(item => {
+          const haystack = [item.title, item.summary, item.body, item.type, item.scope, ...(item.tags ?? [])]
+            .filter(Boolean).join('\n').toLowerCase()
+          return haystack.includes(needle)
+        })
+      }, [items, query])
+      const allSelected = filteredItems.length > 0 && filteredItems.every(item => selected.includes(keyOf(item)))
 
       const toggle = (item) => {
         const key = keyOf(item)
@@ -255,7 +276,7 @@ window.__ModuleLoader__.load({
       }
 
       const toggleAll = () => {
-        setSelected(allSelected ? [] : items.map(keyOf))
+        setSelected(allSelected ? [] : [...new Set([...selected, ...filteredItems.map(keyOf)])])
       }
 
       const applyReview = async (action) => {
@@ -321,7 +342,7 @@ window.__ModuleLoader__.load({
       }
 
       const header = h('div', { style: S.header },
-        h('strong', { style: S.title }, t('title')),
+        h('strong', { style: S.title }, mode === 'memories' ? t('memories') : t('candidates')),
         h(Badge, null, items.length),
         h(Button, { onClick: () => { void load() }, disabled: loading || busy }, t('refresh')),
         h('button', {
@@ -346,60 +367,15 @@ window.__ModuleLoader__.load({
           h(Button, { onClick: () => { void load() } }, t('retry')))
       }
 
-      const rows = items.map(item => {
-        const key = keyOf(item)
-        const checked = selected.includes(key)
-        const open = expanded === key
-        const isEditing = editing === key
-        return h('li', { key, style: S.row },
-          h('input', {
-            type: 'checkbox', checked, style: S.checkbox,
-            'aria-label': item.title,
-            onChange: () => toggle(item),
-          }),
-          h('div', { style: S.rowMain },
-            h('div', { style: S.rowTitle }, item.title),
-            h('div', { style: S.rowMeta },
-              h(Badge, null, item.scope),
-              h(Badge, null, item.type || 'reference'),
-              item.source?.kind ? h(Badge, null, item.source.kind) : null,
-              item.tags?.includes('untrusted') ? h(Badge, null, t('untrusted')) : null,
-            ),
-            h('div', { style: S.rowSummary }, item.summary),
-            open ? h('div', { style: S.detail },
-              isEditing
-                ? h('div', null,
-                  h('div', { style: S.muted }, t('titleLabel')),
-                  h('input', {
-                    style: S.input, value: draft.title,
-                    onChange: event => setDraft(value => ({ ...value, title: event.target.value })),
-                  }),
-                  h('div', { style: { ...S.muted, marginTop: '6px' } }, t('bodyLabel')),
-                  h('textarea', {
-                    style: S.textarea, value: draft.body,
-                    onChange: event => setDraft(value => ({ ...value, body: event.target.value })),
-                  }),
-                  h('div', { style: { ...S.actions, marginTop: '6px' } },
-                    h(Button, { onClick: () => { setEditing(''); }, disabled: busy }, t('cancel')),
-                    h(Button, { kind: 'primary', onClick: () => { void saveEdit(item) }, disabled: busy }, t('save')),
-                  ),
-                )
-                : h(React.Fragment, null,
-                  h('pre', { style: S.body }, item.body ?? ''),
-                  h('div', { style: { ...S.actions, marginTop: '6px' } },
-                    h(Button, { onClick: () => openEdit(item), disabled: busy }, t('edit')),
-                  ),
-                ),
-            ) : null,
-          ),
-          h('div', { style: { display: 'flex', gap: '6px' } },
-            h(Button, { onClick: () => { setExpanded(open ? '' : key); setEditing('') } }, open ? t('close') : t('read')),
-          ),
-        )
-      })
-
       return h('div', { style: S.card },
         header,
+        h('input', {
+          style: { ...S.input, marginTop: '10px' },
+          value: query,
+          placeholder: t('searchPlaceholder'),
+          onChange: event => setQuery(event.target.value),
+          'aria-label': t('searchPlaceholder'),
+        }),
         h('div', { style: S.toolbar },
           h('label', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' } },
             h('input', { type: 'checkbox', checked: allSelected, onChange: toggleAll }),
@@ -407,18 +383,75 @@ window.__ModuleLoader__.load({
           ),
           h('span', { style: S.muted }, `${t('selected')} ${selectedItems.length} ${t('items')}`),
           h('div', { style: S.actions },
-            h(Button, { kind: 'primary', onClick: () => { void applyReview('approve') }, disabled: busy || selectedItems.length === 0 }, t('approve')),
+            mode === 'inbox'
+              ? h(Button, { kind: 'primary', onClick: () => { void applyReview('approve') }, disabled: busy || selectedItems.length === 0 }, t('approve'))
+              : null,
             h(Button, { kind: 'danger', onClick: () => setConfirmArchive(true), disabled: busy || selectedItems.length === 0 }, t('archive')),
           ),
         ),
         items.length === 0
-          ? h('div', { style: { ...S.muted, marginTop: '10px' } }, t('empty'))
-          : h('ul', { style: S.list }, rows),
+          ? h('div', { style: { ...S.muted, marginTop: '10px' } }, mode === 'memories' ? t('empty') : t('emptyInbox'))
+          : filteredItems.length === 0
+            ? h('div', { style: { ...S.muted, marginTop: '10px' } }, t('noResults'))
+            : h('ul', { style: S.list }, filteredItems.map(item => {
+              const key = keyOf(item)
+              const checked = selected.includes(key)
+              const open = expanded === key
+              const isEditing = editing === key
+              return h('li', { key, style: S.row },
+                h('input', {
+                  type: 'checkbox', checked, style: S.checkbox,
+                  'aria-label': item.title,
+                  onChange: () => toggle(item),
+                }),
+                h('div', { style: S.rowMain },
+                  h('div', { style: S.rowTitle }, item.title),
+                  h('div', { style: S.rowMeta },
+                    h(Badge, null, item.scope),
+                    h(Badge, null, item.type || 'reference'),
+                    item.status && item.status !== 'verified' ? h(Badge, null, item.status) : null,
+                    item.pin ? h(Badge, null, 'pin') : null,
+                    item.core ? h(Badge, null, 'core') : null,
+                    item.source?.kind ? h(Badge, null, item.source.kind) : null,
+                    item.tags?.includes('untrusted') ? h(Badge, null, t('untrusted')) : null,
+                  ),
+                  h('div', { style: S.rowSummary }, item.summary),
+                  open ? h('div', { style: S.detail },
+                    isEditing
+                      ? h('div', null,
+                        h('div', { style: S.muted }, t('titleLabel')),
+                        h('input', {
+                          style: S.input, value: draft.title,
+                          onChange: event => setDraft(value => ({ ...value, title: event.target.value })),
+                        }),
+                        h('div', { style: { ...S.muted, marginTop: '6px' } }, t('bodyLabel')),
+                        h('textarea', {
+                          style: S.textarea, value: draft.body,
+                          onChange: event => setDraft(value => ({ ...value, body: event.target.value })),
+                        }),
+                        h('div', { style: { ...S.actions, marginTop: '6px' } },
+                          h(Button, { onClick: () => { setEditing(''); }, disabled: busy }, t('cancel')),
+                          h(Button, { kind: 'primary', onClick: () => { void saveEdit(item) }, disabled: busy }, t('save')),
+                        ),
+                      )
+                      : h(React.Fragment, null,
+                        h('pre', { style: S.body }, item.body ?? ''),
+                        h('div', { style: { ...S.actions, marginTop: '6px' } },
+                          h(Button, { onClick: () => openEdit(item), disabled: busy }, t('edit')),
+                        ),
+                      ),
+                  ) : null,
+                ),
+                h('div', { style: { display: 'flex', gap: '6px' } },
+                  h(Button, { onClick: () => { setExpanded(open ? '' : key); setEditing('') } }, open ? t('close') : t('read')),
+                ),
+              )
+            })),
         confirmArchive ? h('div', { style: S.confirm },
           h('span', null, `${t('archiveHint')}`),
           h('div', { style: { ...S.actions, marginLeft: 'auto' } },
             h(Button, { onClick: () => setConfirmArchive(false), disabled: busy }, t('cancel')),
-            h(Button, { kind: 'danger', onClick: () => { void applyReview('reject') }, disabled: busy }, t('confirmArchive')),
+            h(Button, { kind: 'danger', onClick: () => { void applyReview(deleteAction) }, disabled: busy }, t('confirmArchive')),
           ),
         ) : null,
         notice ? h('div', { style: S.notice }, notice) : null,
@@ -448,7 +481,8 @@ window.__ModuleLoader__.load({
 
     function MemoryCommandRow({ node, t }) {
       const sub = String(node.args ?? '').trim().split(/\s+/)[0]?.toLowerCase() ?? ''
-      if (sub === 'inbox') return h(PanelBoundary, null, h(InboxPanel, { t }))
+      if (sub === 'list' || sub === 'manage') return h(PanelBoundary, null, h(MemoryPanel, { t, mode: 'memories' }))
+      if (sub === 'inbox') return h(PanelBoundary, null, h(MemoryPanel, { t, mode: 'inbox' }))
       return h(PanelBoundary, null, h(CommandFallback, { node, t }))
     }
 

@@ -75,7 +75,7 @@
 - dsh-mneme：写入质量分 <30 归档、30–60 降权；
 - dsh-memory-delta：inbox 是模型唯一可写层，人工 promote。
 
-本插件：候选箱默认；`commit=true` 才审批；所有审核动作都过 approval；确认条目每次修改写 `history/`；每条可带 `source`/`evidence`；密钥与提示注入扫描；审计 JSONL。
+本插件：0.2.7 起改为插件自行记忆，写入直接生效；用户可以 `/memory list` 可视化搜索、编辑、删除（归档）；旧候选箱保留兼容；确认条目每次修改写 `history/`；每条可带 `source`/`evidence`；密钥与提示注入扫描；审计 JSONL。
 
 ### 2.5 连续性：handoff 比"摘要"便宜
 

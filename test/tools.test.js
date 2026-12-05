@@ -21,20 +21,14 @@ async function setup(t, { approval = 'allowed-once' } = {}) {
   return { env, fake, store, tool }
 }
 
-test('memory_write commits after approval and falls back on rejection', async (t) => {
-  const approved = await setup(t, { approval: 'allowed-once' })
-  const result = await approved.tool('memory_write').execute({
-    title: 'Approved fact', body: '审批通过的正文。', scope: 'global', type: 'reference', commit: true,
+test('memory_write writes directly without approval', async (t) => {
+  const { env, store, tool } = await setup(t, { approval: 'rejected' })
+  const result = await tool('memory_write').execute({
+    title: 'Direct fact', body: '直接写入的正文。', scope: 'global', type: 'reference',
   }, exec())
-  assert.match(result, /已确认写入/)
-  assert.equal((await approved.store.read('approved-fact', 'global', approved.env.cwd)).entry.status, 'verified')
-
-  const rejected = await setup(t, { approval: 'rejected' })
-  const fallback = await rejected.tool('memory_write').execute({
-    title: 'Rejected fact', body: '审批拒绝的正文。', scope: 'global', commit: true,
-  }, exec())
-  assert.match(fallback, /候选箱/)
-  assert.equal((await rejected.store.stats()).inbox, 1)
+  assert.match(result, /已写入记忆/)
+  assert.equal((await store.read('direct-fact', 'global', env.cwd)).entry.status, 'verified')
+  assert.equal((await store.stats()).inbox, 0)
 })
 
 test('memory_review requires approval and reports per-id results', async (t) => {
@@ -53,15 +47,13 @@ test('memory_review fails closed without approval', async (t) => {
   assert.equal((await store.read(candidate.id, 'inbox', env.cwd)).entry.status, 'candidate')
 })
 
-test('memory_edit writes a candidate unless approved', async (t) => {
+test('memory_edit applies directly and writes history', async (t) => {
   const { env, store, tool } = await setup(t, { approval: 'allowed-once' })
   await store.commit({ title: 'Edit me', body: '原始正文。', scope: 'global' }, env.cwd)
-  const candidate = await tool('memory_edit').execute({ id: 'edit-me', scope: 'global', body: '未批准的修改。' }, exec())
-  assert.match(candidate, /更新候选/)
-  assert.equal((await store.read('edit-me', 'global', env.cwd)).entry.body, '原始正文。')
-  const approved = await tool('memory_edit').execute({ id: 'edit-me', scope: 'global', body: '已批准的修改。', commit: true, reason: 'test' }, exec())
-  assert.match(approved, /已确认修改/)
-  assert.equal((await store.read('edit-me', 'global', env.cwd)).entry.body, '已批准的修改。')
+  const edited = await tool('memory_edit').execute({ id: 'edit-me', scope: 'global', body: '直接修改。', reason: 'test' }, exec())
+  assert.match(edited, /已修改记忆/)
+  assert.equal((await store.read('edit-me', 'global', env.cwd)).entry.body, '直接修改。')
+  assert.equal((await store.history('edit-me', 'global', env.cwd)).length, 1)
 })
 
 test('memory_edit redacts secrets before writing', async (t) => {
@@ -69,9 +61,9 @@ test('memory_edit redacts secrets before writing', async (t) => {
   await store.commit({ title: 'Edit secret', body: '原始正文。', scope: 'global' }, env.cwd)
   const fakeApiKey = `sk-${'d'.repeat(24)}`
   const result = await tool('memory_edit').execute({
-    id: 'edit-secret', scope: 'global', body: `token ${fakeApiKey}`, commit: true,
+    id: 'edit-secret', scope: 'global', body: `token ${fakeApiKey}`,
   }, exec())
-  assert.match(result, /已确认修改/)
+  assert.match(result, /已修改记忆/)
   const body = (await store.read('edit-secret', 'global', env.cwd)).entry.body
   assert.ok(!body.includes(fakeApiKey))
   assert.match(body, /\[REDACTED\]/)

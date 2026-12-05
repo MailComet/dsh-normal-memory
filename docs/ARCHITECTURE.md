@@ -34,15 +34,15 @@
 | `src/frontmatter.js` | frontmatter 解析/序列化、v2 数据模型、过期/陈旧 |
 | `src/tokenizer.js` | NFKC/全半角、CJK 词+二元、Latin/标识符、查询语法、触发词 |
 | `src/indexer.js` | BM25F、精确/标签/前缀/字符二元、重排、`MEMORY.md` 渲染 |
-| `src/store.js` | 加载、CRUD、审批状态机、历史、审计、搜索、统计、健康、迁移 |
+| `src/store.js` | 加载、CRUD、记忆管理、历史、审计、搜索、统计、健康、迁移 |
 | `src/snapshot.js` | 冻结快照、核心投影、召回块、快照持久化 |
-| `src/capture.js` | 启发式/LLM 候选抽取、去重、限流 |
+| `src/capture.js` | 启发式/LLM 记忆抽取、去重、限流、直接写入 |
 | `src/maintenance.js` | 只读维护、提案、报告、DASHBOARD |
 | `src/importer.js` | JSON/Markdown/Claude Code 导入导出 |
-| `src/tools.js` | 9 个 agent 工具与审批封装 |
+| `src/tools.js` | 9 个 agent 工具 |
 | `src/commands.js` | `/memory` 命令 |
-| `src/api.js` | Web 候选箱 API（owner-only、JSON、软删除二次确认） |
-| `client.js` | Web 命令结果面板：勾选、批量批准/归档、查看、编辑 |
+| `src/api.js` | Web 记忆管理 API（owner-only、JSON、软删除二次确认） |
+| `client.js` | Web 命令结果面板：记忆列表/旧候选、搜索、编辑、归档 |
 | `src/usage.js` | 读取热度、最近分数、原子落盘 |
 
 ## 3. 数据模型
@@ -120,33 +120,33 @@ related: []
 7. 过滤：过期默认排除、`type/status/is/after/before`；过滤-only 查询直接列出。
 8. 输出：卡片（标题、摘要、标签、`why`），总字节 ≤ `cardBudgetBytes`。
 
-## 6. 写入与审核
+## 6. 写入与记忆管理
 
 状态机：
 
 ```text
-write(commit=false) ──► inbox/candidate
-write(commit=true)  ──► approval ──allowed-once──► entries/verified
-                           └──else──► inbox/candidate
-inbox/candidate ──review approve──► entries/verified
-inbox/candidate ──review reject───► archive/archived
-entries/verified ─review archive──► archive/archived
-archive/archived ─review restore──► entries/verified
-verified/edit ──approval──► history/<id>/<ts>.md + entries
+memory_write / auto-capture ─────► entries/verified
+verified/edit ───────────────────► history/<id>/<ts>.md + entries
+import / legacy candidate ───────► inbox/candidate
+inbox/candidate ──user approve──► entries/verified
+inbox/candidate ──user reject───► archive/archived
+entries/verified ─user delete───► archive/archived   (confirm: true)
+archive/archived ─user restore──► entries/verified
 ```
 
-- 所有审核动作必须 `approval.request` 返回 `allowed-once`；否则失败关闭。
-- 人类 `/memory approve|reject|forget|restore` 本身是显式命令，直接执行并审计。
+- 写入默认直接生效；`memory_write` 只在用户明确要求时调用 `memory_review`，不把确认作为写入门槛。
+- `/memory list` 的可视化管理面板允许查看、编辑、删除（归档）；删除必须二次确认，没有硬删除。
+- 旧候选仍可用 `/memory inbox` 审核；`/memory approve|reject|forget|restore` 是显式人类命令。
 - 确认条目每次修改前写历史；支持 `memory_read version` 与 `/memory history`。
 - 写入前扫描密钥/提示注入；正文超限拒绝；id 防碰撞；原子写 + 单写者锁。
 
 ## 7. 自动捕获
 
 - `off`：不捕获。
-- `heuristic`（默认）：正则抽取显式记忆、长期约定、约束、偏好、身份、决定、项目事实、经验；只读人类消息；跳过问句、确认语、密钥、注入；Jaccard/词重叠去重；每日/每回合限流；只写候选。
-- `llm`（可选）：turn/end 用当前会话模型做结构化抽取（JSON），最少 3 回合一次、每日限流；失败静默；只写候选。
+- `heuristic`（默认）：正则抽取显式记忆、长期约定、约束、偏好、身份、决定、项目事实、经验；只读人类消息；跳过问句、确认语、密钥、注入；Jaccard/词重叠去重；每日/每回合限流；直接写 verified。
+- `llm`（可选）：turn/end 用当前会话模型做结构化抽取（JSON），最少 3 回合一次、每日限流；失败静默；直接写 verified。
 
-自动捕获永远不自动确认，也不会覆盖 verified 条目。
+自动捕获会在写入前脱敏并标记不可信内容；用户可以事后编辑或归档。
 
 ## 8. 维护与质量
 
@@ -169,5 +169,5 @@ verified/edit ──approval──► history/<id>/<ts>.md + entries
 
 ## 10. 测试与基准
 
-- `node --test test/*.test.js`：87 个测试，覆盖分词、frontmatter、安全、索引、快照、store、捕获、导入导出、命令、工具、API、客户端注册、冒烟、迁移。
+- `node --test test/*.test.js`：88 个测试，覆盖分词、frontmatter、安全、索引、快照、store、捕获、导入导出、命令、工具、API、客户端注册、冒烟、迁移。
 - `node scripts/eval.mjs`：30 条人工 fixture，输出 hit@1/MRR/P50，仅用于排序回归；fixture 查询与条目高度对应，不能当作真实召回率或通用检索基准。

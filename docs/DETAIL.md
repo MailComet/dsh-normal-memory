@@ -6,16 +6,17 @@
 
 - 会话开始时注入一份冻结的记忆索引；每轮再注入一份 900B 以内的"核心记忆"投影（约束、决定、用户画像），它不写进历史，设计上避开压缩改写（未对所有宿主版本做端到端压缩回归）。
 - 问到旧事时自动补一小块相关记忆（≤600B），也可以随时用 `memory_search` / `memory_read` 主动检索。
-- 写入默认进候选箱；`commit=true` 才请求宿主审批。支持编辑、批量批准/驳回、归档/恢复、历史版本、钉住。
-- 在 Web 界面输入 `/memory inbox` 会打开可勾选的候选箱：查看、编辑、批量批准/归档；归档需二次确认，没有硬删除。
-- 可选自动捕获：启发式（默认，零模型调用）或 LLM（显式开启）。两者都只写候选，不会自动确认。
-- `/memory` 命令提供 show/stats/health/search/inbox/approve/reject/forget/restore/read/history/pin/export/rebuild/capture/recall。
+- 插件自行记忆：写入直接生效，不再逐条等待审批。支持编辑、归档/恢复、历史版本、钉住。
+- 在 Web 界面输入 `/memory list` 打开记忆管理：搜索、查看、编辑、删除（归档）已经产生的记忆；删除需二次确认，没有硬删除。
+- 旧候选箱仍保留：`/memory inbox` 可审核旧版本留下的候选。
+- 可选自动捕获：启发式（默认，零模型调用）或 LLM（显式开启）。两者都直接写入记忆。
+- `/memory` 命令提供 list/show/stats/health/search/inbox/read/history/pin/export/rebuild/capture/recall 等。
 - 导入导出 JSON、Markdown、Claude Code `MEMORY.md`；导入只进候选箱。
 - 健康检查覆盖重复、同标题、过期、陈旧、断链、密钥、缺少证据、模型来源已确认；维护报告与 `DASHBOARD.md` 只读生成。
 
 ## 怎么用
 
-在对话里直接说"记住……"或"以后都……"，模型会调用 `memory_write(commit=true)`，宿主会弹审批。没有明确授权时，模型推断的内容只会进候选箱；用 `/memory inbox` 查看、`/memory approve <id>` 批准。
+在对话里直接说"记住……"或"以后都……"，模型会直接调用 `memory_write` 写入；不需要审批。之后用 `/memory list` 查看、编辑或删除已经产生的记忆；删除是归档，可用 `/memory restore` 恢复。
 
 检索例子：
 
@@ -35,7 +36,7 @@ memory_search("*", scope="inbox")
 
 ## 限制
 
-- 0.2.x 没有 Client 面板，人类入口是 `/memory` 命令和 `DASHBOARD.md`。
+- 记忆管理在 `/memory list` 的命令结果里可视化；没有独立的设置页。
 - 不做上下文压缩/归档，交给 DSH 自身。
 - 不做跨机器同步；用导出/导入迁移。
 - LLM 捕获需要当前会话已有模型路由；没有路由时静默跳过。

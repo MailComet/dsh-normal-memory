@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.7 — 2026-12-05
+
+- 改为插件自行记忆：`memory_write` 和自动捕获直接写入 verified，不再逐条等待审批。
+- 新增 `/memory list`：Web 命令结果中的记忆管理面板，支持搜索、勾选、查看、内联编辑、删除（归档）。
+- 删除（归档）使用软删除并要求二次确认；没有硬删除接口，可用 `/memory restore` 恢复。
+- 旧候选箱保留：`/memory inbox` 和 `/memory approve` 继续兼容旧数据；导入内容仍先进入候选箱。
+- Host API 新增 `GET /normal-memory/api/memories`；`/edit` 支持 verified（写历史版本）；归档仍要求 `confirm: true`。
+- 88 个测试。
+
 ## 0.2.6 — 2026-12-05
 
 - 新增可视化候选箱：Web 界面输入 `/memory inbox` 后，命令结果渲染为可勾选面板。
