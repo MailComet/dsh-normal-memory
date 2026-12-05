@@ -7,6 +7,7 @@
 - 会话开始时注入一份冻结的记忆索引；每轮再注入一份 900B 以内的"核心记忆"投影（约束、决定、用户画像），它不写进历史，设计上避开压缩改写（未对所有宿主版本做端到端压缩回归）。
 - 问到旧事时自动补一小块相关记忆（≤600B），也可以随时用 `memory_search` / `memory_read` 主动检索。
 - 写入默认进候选箱；`commit=true` 才请求宿主审批。支持编辑、批量批准/驳回、归档/恢复、历史版本、钉住。
+- 在 Web 界面输入 `/memory inbox` 会打开可勾选的候选箱：查看、编辑、批量批准/归档；归档需二次确认，没有硬删除。
 - 可选自动捕获：启发式（默认，零模型调用）或 LLM（显式开启）。两者都只写候选，不会自动确认。
 - `/memory` 命令提供 show/stats/health/search/inbox/approve/reject/forget/restore/read/history/pin/export/rebuild/capture/recall。
 - 导入导出 JSON、Markdown、Claude Code `MEMORY.md`；导入只进候选箱。

@@ -41,6 +41,8 @@
 | `src/importer.js` | JSON/Markdown/Claude Code 导入导出 |
 | `src/tools.js` | 9 个 agent 工具与审批封装 |
 | `src/commands.js` | `/memory` 命令 |
+| `src/api.js` | Web 候选箱 API（owner-only、JSON、软删除二次确认） |
+| `client.js` | Web 命令结果面板：勾选、批量批准/归档、查看、编辑 |
 | `src/usage.js` | 读取热度、最近分数、原子落盘 |
 
 ## 3. 数据模型
@@ -167,5 +169,5 @@ verified/edit ──approval──► history/<id>/<ts>.md + entries
 
 ## 10. 测试与基准
 
-- `node --test test/*.test.js`：82 个测试，覆盖分词、frontmatter、安全、索引、快照、store、捕获、导入导出、命令、工具、冒烟、迁移。
+- `node --test test/*.test.js`：87 个测试，覆盖分词、frontmatter、安全、索引、快照、store、捕获、导入导出、命令、工具、API、客户端注册、冒烟、迁移。
 - `node scripts/eval.mjs`：30 条人工 fixture，输出 hit@1/MRR/P50，仅用于排序回归；fixture 查询与条目高度对应，不能当作真实召回率或通用检索基准。

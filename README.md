@@ -18,6 +18,7 @@
 - **按需召回**：问到旧事时补一小块相关记忆；也可以随时用 `memory_search` / `memory_read` 主动检索。
 - **混合检索**：字段加权 BM25F，加精确短语、标题、别名、标签、英文前缀和字符二元模糊回退；结果可带 `why`。
 - **候选箱与审批**：写入默认进候选箱；确认、修改、归档、恢复都需要人工审批或人类 `/memory` 命令。
+- **可视化候选箱**：在 Web 界面输入 `/memory inbox` 打开可勾选面板，支持查看、编辑、批量批准和归档；归档前需要二次确认，不提供硬删除。
 - **自动捕获**：启发式（默认，零模型调用）或 LLM（显式开启）。两者都只写候选，不会自动确认。
 - **导入导出**：JSON、Markdown、Claude Code `MEMORY.md`；导入只进候选箱。
 - **维护与健康检查**：重复、同标题、过期、陈旧、断链、密钥、缺少证据；维护只生成报告和提案，不改数据。
@@ -30,10 +31,10 @@
 https://sxyz.dev/dl/dsh/dsh-normal-memory.tgz
 ```
 
-固定 `0.2.5`：
+固定 `0.2.6`：
 
 ```text
-https://sxyz.dev/dl/dsh/dsh-normal-memory-0.2.5.tgz
+https://sxyz.dev/dl/dsh/dsh-normal-memory-0.2.6.tgz
 ```
 
 校验和：
@@ -73,7 +74,7 @@ pnpm pack
 /memory stats                    统计
 /memory health                   健康检查
 /memory search <关键词> [--all]   检索
-/memory inbox                    候选箱
+/memory inbox                    打开候选箱（Web 界面可勾选）
 /memory approve <id...>          批准候选
 /memory reject <id...>           驳回候选
 /memory forget <id...>           归档条目
@@ -188,13 +189,14 @@ trust: user
 - 写入前扫描常见密钥、令牌、私钥、Bearer、Luhn 校验的银行卡号、手机号和身份证，并脱敏。
 - 提示注入命中时标记 `trust=external` 和 `untrusted`，并从核心投影排除。
 - 会话快照包在 `<normal-memory>` 中并声明记忆是数据；核心投影由 guide 声明同样的规则。
+- 候选箱 UI 的归档是软删除，必须二次确认；没有硬删除接口，归档后可用 `/memory restore` 恢复。
 - 单写者锁、原子写、修改前历史和审计日志。
 - 默认不联网；只有 `autoCapture=llm` 时才会用当前会话模型做抽取，这属于模型服务调用。
 
 ## 限制
 
 - 只在 DSH `0.2.3-alpha.3` 上验证；其他 DSH 版本不声明支持。
-- 没有 Client 面板，人类入口是 `/memory` 命令和 `DASHBOARD.md`。
+- 候选箱在 `/memory inbox` 的命令结果里可视化；没有独立的设置页。
 - 不做上下文压缩/归档，交给 DSH 自身。
 - 不做跨机器同步，用导出/导入迁移。
 - 启发式捕获可能产生需要驳回的候选。
@@ -204,7 +206,7 @@ trust: user
 
 ```bash
 pnpm install
-pnpm test     # 82 个测试
+pnpm test     # 87 个测试
 pnpm eval     # 排序回归 fixture
 pnpm build    # src → lib（纯拷贝 + 语法检查）
 pnpm pack     # 出 tarball

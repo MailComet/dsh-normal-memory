@@ -4,6 +4,7 @@ import { resolveHome } from './paths.js'
 import { MemoryStore } from './store.js'
 import { registerTools } from './tools.js'
 import { registerCommands } from './commands.js'
+import { registerReviewApi } from './api.js'
 import { GUIDE } from './guide.js'
 import { renderCoreProjection, renderRecallBlock } from './snapshot.js'
 import { parseQuery, isMemoryTrigger, isMemoryQuestion } from './tokenizer.js'
@@ -140,6 +141,7 @@ export async function apply(ctx, rawConfig) {
 
   registerTools(ctx, store, config)
   registerCommands(ctx, store, config)
+  registerReviewApi(ctx, store)
 
   /** @type {Map<string, {scope: object, cwd: string, at: number}>} */
   const sessionScopes = new Map()

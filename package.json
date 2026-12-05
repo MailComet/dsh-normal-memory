@@ -1,11 +1,12 @@
 {
   "name": "dsh-normal-memory",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Normal Memory — local-first, file-native long-term memory for DeepSeek Harness. Markdown is the source of truth; hybrid lexical retrieval, core projection, review workflow, health checks; no vectors, no background agents.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
+    "./client": "./client.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
@@ -13,6 +14,7 @@
   },
   "files": [
     "lib",
+    "client.js",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
@@ -54,6 +56,13 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
     }
   },
   "dependencies": {

@@ -734,6 +734,14 @@ export class MemoryStore {
     return candidates.sort((a, b) => b.mtime - a.mtime)
   }
 
+  /** Every candidate in every registered scope, newest file first. */
+  async listAllInbox() {
+    const lists = await Promise.all(
+      this.allScopeNames().map(name => this.listInbox(name, process.cwd()).catch(() => [])),
+    )
+    return lists.flat().sort((a, b) => b.mtime - a.mtime)
+  }
+
   async search(query, { scope: scopeArg = 'auto', cwd, limit, explain = false, includeExpired = false } = {}) {
     const parsed = parseQuery(query)
     const maxCards = Math.max(1, Math.min(50, limit ?? this.config.maxCards ?? 3))

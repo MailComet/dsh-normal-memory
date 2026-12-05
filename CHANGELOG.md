@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.6 — 2026-12-05
+
+- 新增可视化候选箱：Web 界面输入 `/memory inbox` 后，命令结果渲染为可勾选面板。
+- 支持全选、批量批准、批量归档、查看正文和直接编辑候选。
+- 归档/驳回使用软删除，必须二次确认；没有硬删除接口，可用 `/memory restore` 恢复。
+- Host 新增 owner-only JSON API：`/normal-memory/api/inbox|entry|review|edit`；写入只接受 JSON，归档要求 `confirm: true`。
+- 87 个测试（新增 4 个 API 测试和 1 个客户端注册测试）。
+
 ## 0.2.5 — 2026-12-05
 
 - `engines.dsh` 改为只声明实际使用的 DSH 版本：`0.2.3-alpha.3`；不再写范围或未发布的上界。
