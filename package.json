@@ -1,6 +1,6 @@
 {
   "name": "dsh-normal-memory",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Normal Memory — local-first, file-native long-term memory for DeepSeek Harness. Markdown is the source of truth; hybrid lexical retrieval, core projection, review workflow, health checks; no vectors, no background agents.",
   "type": "module",
   "main": "lib/index.js",
@@ -48,7 +48,7 @@
     "url": "https://github.com/MailComet/dsh-normal-memory/issues"
   },
   "engines": {
-    "dsh": ">=0.2.2-rc.1 <0.3.0-0 || 0.2.3-alpha.3",
+    "dsh": "^0.2.3-alpha.3",
     "node": ">=24"
   },
   "dsh": {
