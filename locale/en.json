@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Normal Memory",
+    "description": "Local-first, Markdown-native long-term memory for DSH: hybrid retrieval, a compaction-resistant core projection, candidate capture, review workflow, health checks and /memory commands.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "普通记忆 Normal Memory",
+    "description": "本地优先、Markdown 为事实源的 DSH 长期记忆：混合检索、核心投影、自动捕获候选、审批工作流、健康检查与 /memory 命令。",
+    "detail": "docs/DETAIL.md"
+  }
+}

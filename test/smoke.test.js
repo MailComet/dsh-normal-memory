@@ -1,102 +1,103 @@
-import { test, before, after } from 'node:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { register } from 'node:module'
-import { mkdtemp, rm, readdir } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { makeStore, fakeCtx, userMessage, assistantMessage } from './helpers.mjs'
 
 register('./mock-loader.mjs', import.meta.url)
 const { apply, name } = await import('../src/index.js')
-const { MemoryStore } = await import('../src/store.js')
 
-const config = {
-  home: '',
-  injectBudgetBytes: 8000,
-  projectShare: 0.6,
-  cardBudgetBytes: 1200,
-  maxCards: 3,
-  staleAfterDays: 90,
-  enableMaintenance: false,
+function fakeSession(id = 'session-smoke') {
+  const session = {
+    id,
+    header: {},
+    surface: { nodes: [] },
+    eventAt: () => undefined,
+  }
+  return session
 }
 
-let home
-let cwd
-let ctx
-let listeners
-let sections
-let tools
-let session
-let approvalCalls
-
-before(async () => {
-  home = await mkdtemp(join(tmpdir(), 'nm-smoke-home-'))
-  cwd = await mkdtemp(join(tmpdir(), 'nm-smoke-proj-'))
-  const seed = new MemoryStore(home, config)
-  await seed.init()
-  await seed.commit({ title: 'Use pkexec not sudo', body: '需要 root 时用 pkexec。', scope: 'global', tags: ['linux'] }, cwd)
-
-  listeners = {}
-  sections = []
-  tools = []
-  approvalCalls = []
-  session = { id: 'session-smoke', surface: { nodes: [] }, eventAt: () => undefined }
-  ctx = {
-    systemPrompt: { section: (section) => { sections.push(section); return () => {} } },
-    tools: { register: (tool) => { tools.push(tool); return () => {} } },
-    workingDirectory: { ensure: async () => cwd },
-    get: (service) => {
-      if (service === 'approval') return { request: async (req) => { approvalCalls.push(req); return 'allowed-once' } }
-      if (service === 'workingDirectory') return { ensure: async () => cwd }
-      return undefined
-    },
-    on: (event, fn) => { listeners[event] = fn },
-    logger: { warn: () => {} },
-  }
-  await apply(ctx, { ...config, home })
-})
-
-after(async () => {
-  await rm(home, { recursive: true, force: true })
-  await rm(cwd, { recursive: true, force: true })
-})
-
-test('plugin registers guide section and four tools', () => {
+test('plugin registers guide, 9 tools, 2 contexts and /memory', async (t) => {
+  const env = await makeStore({ enableMaintenance: false })
+  t.after(env.cleanup)
+  const { ctx, sections, tools, contexts, commands } = fakeCtx({ cwd: env.cwd })
+  await apply(ctx, { home: env.home, enableMaintenance: false })
   assert.equal(name, 'normal-memory')
   assert.ok(sections.some(section => section.name === 'normal-memory:guide'))
-  const names = tools.map(tool => tool.name).sort()
-  assert.deepEqual(names, ['memory_pin', 'memory_read', 'memory_search', 'memory_write'])
+  assert.deepEqual(tools.map(tool => tool.name).sort(), [
+    'memory_context', 'memory_edit', 'memory_io', 'memory_pin', 'memory_read',
+    'memory_review', 'memory_search', 'memory_stats', 'memory_write',
+  ])
+  assert.ok(contexts.some(context => context.name === 'normal-memory:core'))
+  assert.ok(contexts.some(context => context.name === 'normal-memory:recall'))
+  assert.equal(commands[0].name, 'memory')
 })
 
-test('pre-step injects a frozen snapshot once', async () => {
-  const userMessage = { role: 'user', content: [{ type: 'text', text: 'pkexec 怎么用' }], source: { kind: 'user' } }
-  const next = async () => ({ kind: 'proceed', messages: [userMessage] })
-  const payload = { agent: { session }, messages: [userMessage], signal: new AbortController().signal }
+test('pre-step injects a frozen snapshot once and core projection is available', async (t) => {
+  const env = await makeStore({ enableMaintenance: false })
+  t.after(env.cleanup)
+  const { ctx, contexts, listeners } = fakeCtx({ cwd: env.cwd })
+  const store = (await apply(ctx, { home: env.home, enableMaintenance: false })).store
+  await store.commit({ title: 'Use pkexec', body: '需要 root 时用 pkexec。', scope: 'global', type: 'constraint', importance: 0.9 }, env.cwd)
+  await store.commit({ title: 'API port', body: '端口是 8080。', scope: 'project', type: 'project' }, env.cwd)
 
-  const first = await listeners['agent/pre-step'](payload, next)
-  const injected = first.messages.find(message => message.source?.kind === 'normal-memory')
+  const session = fakeSession()
+  const agent = { session }
+  const message = userMessage('pkexec 端口怎么配')
+  const payload = { agent, messages: [message], signal: new AbortController().signal }
+  const next = async () => ({ kind: 'proceed', messages: [message] })
+  const first = await listeners['agent/pre-step'][0](payload, next)
+  const injected = first.messages.find(item => item.source?.kind === 'normal-memory')
   assert.ok(injected, 'snapshot injected')
-  assert.ok(injected.content[0].text.includes('pkexec'))
+  assert.match(injected.content[0].text, /API port/)
+  assert.equal(injected.source.form, 'snapshot')
 
-  session.surface.nodes = [0]
+  const core = contexts.find(context => context.name === 'normal-memory:core')
+  const coreText = core.text({ session })
+  assert.match(coreText, /Use pkexec/)
+
+  session.surface.nodes = [1]
   session.eventAt = () => ({ type: 'user/message', data: injected })
-  const second = await listeners['agent/pre-step'](payload, next)
-  assert.ok(!second.messages.some(message => message.source?.kind === 'normal-memory'), 'no duplicate injection')
+  const second = await listeners['agent/pre-step'][0](payload, next)
+  assert.ok(!second.messages.some(item => item.source?.kind === 'normal-memory'), 'no duplicate injection')
 })
 
-test('memory_write with commit requests approval and stores verified', async () => {
+test('turn end writes handoff and captures heuristic candidates', async (t) => {
+  const env = await makeStore({ enableMaintenance: false, autoCapture: 'heuristic' })
+  t.after(env.cleanup)
+  const { ctx, listeners } = fakeCtx({ cwd: env.cwd })
+  const store = (await apply(ctx, { home: env.home, enableMaintenance: false, autoCapture: 'heuristic' })).store
+  const session = fakeSession('session-turn')
+  const agent = { session }
+  const payload = { agent, messages: [userMessage('记住：以后部署都用 systemd。')], signal: new AbortController().signal }
+  const next = async () => ({ kind: 'proceed', messages: payload.messages })
+  await listeners['agent/pre-step'][0](payload, next)
+
+  const eventListener = listeners['session/event'][0]
+  eventListener(session, { type: 'assistant/message', data: { message: assistantMessage('好的，已记录部署方式。') } })
+  eventListener(session, { type: 'turn/end', data: { turn: 1 } })
+  await new Promise(resolve => setTimeout(resolve, 80))
+
+  const scope = await store.resolveScopeArg('project', env.cwd)
+  const handoff = await store.readHandoff(scope.name)
+  assert.ok(handoff)
+  assert.match(handoff.text, /systemd|部署方式/)
+  const inbox = await store.listInbox('inbox', env.cwd)
+  assert.ok(inbox.some(item => /systemd/.test(item.body)))
+})
+
+test('plugin tolerates missing commands service and approval service', async (t) => {
+  const env = await makeStore({ enableMaintenance: false })
+  t.after(env.cleanup)
+  const { ctx, tools } = fakeCtx({ cwd: env.cwd, approval: null })
+  const baseGet = ctx.get
+  ctx.get = (name) => name === 'commands' ? undefined : baseGet(name)
+  await apply(ctx, { home: env.home, enableMaintenance: false })
   const tool = tools.find(item => item.name === 'memory_write')
   const result = await tool.execute(
-    { title: '审批写入', body: '经用户批准的事实。', scope: 'global', commit: true },
-    { agent: { session }, signal: new AbortController().signal },
+    { title: 'No approval', body: '审批不可用时应回退到候选箱。', scope: 'global', commit: true },
+    { agent: { session: fakeSession('no-approval') }, signal: new AbortController().signal },
   )
-  assert.equal(approvalCalls.length, 1)
-  assert.ok(result.includes('已确认写入'))
-  const entries = await readdir(join(home, 'global', 'entries'))
-  assert.ok(entries.some(file => file.includes('审批') || file.startsWith('m-')))
-})
-
-test('memory_search returns cards', async () => {
-  const tool = tools.find(item => item.name === 'memory_search')
-  const result = await tool.execute({ query: 'pkexec', scope: 'global' }, { agent: { session }, signal: new AbortController().signal })
-  assert.ok(result.includes('pkexec'))
+  assert.match(result, /候选箱/)
 })

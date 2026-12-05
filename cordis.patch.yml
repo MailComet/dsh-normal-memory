@@ -6,8 +6,23 @@
       config:
         home: ''
         injectBudgetBytes: 8000
+        coreProjectionBytes: 900
         projectShare: 0.6
         cardBudgetBytes: 1200
         maxCards: 3
         staleAfterDays: 90
         enableMaintenance: true
+        autoCapture: heuristic
+        autoRecall: trigger
+        recallBudgetBytes: 600
+        maxBodyBytes: 8192
+        maxTitleChars: 80
+        handoff: true
+        enableCommands: true
+        autoCaptureMaxPerDay: 20
+        autoCaptureMaxPerTurn: 3
+        llmCaptureProvider: ''
+        llmCaptureModel: ''
+        llmCaptureMaxPerDay: 20
+        llmCaptureMinTurnGap: 3
+        language: zh
