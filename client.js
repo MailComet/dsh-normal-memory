@@ -12,6 +12,8 @@ window.__ModuleLoader__.load({
       running: '处理中…',
       title: '候选记忆',
       refresh: '刷新',
+      collapse: '收起',
+      expand: '展开',
       selectAll: '全选',
       selected: '已选',
       items: '条',
@@ -42,6 +44,8 @@ window.__ModuleLoader__.load({
       running: 'Working…',
       title: 'Candidate memories',
       refresh: 'Refresh',
+      collapse: 'Collapse',
+      expand: 'Expand',
       selectAll: 'Select all',
       selected: 'Selected',
       items: 'items',
@@ -203,6 +207,7 @@ window.__ModuleLoader__.load({
       const [confirmArchive, setConfirmArchive] = useState(false)
       const [busy, setBusy] = useState(false)
       const [notice, setNotice] = useState('')
+      const [collapsed, setCollapsed] = useState(false)
 
       const load = useCallback(async () => {
         setLoading(true)
@@ -300,8 +305,17 @@ window.__ModuleLoader__.load({
         h('strong', { style: S.title }, t('title')),
         h(Badge, null, items.length),
         h(Button, { onClick: () => { void load() }, disabled: loading || busy }, t('refresh')),
+        h('button', {
+          type: 'button',
+          style: { ...S.button, marginLeft: 'auto', minWidth: '28px', fontWeight: 600 },
+          onClick: () => setCollapsed(value => !value),
+          title: collapsed ? t('expand') : t('collapse'),
+          'aria-label': collapsed ? t('expand') : t('collapse'),
+          'aria-expanded': !collapsed,
+        }, collapsed ? '+' : '−'),
       )
 
+      if (collapsed) return h('div', { style: S.card }, header)
       if (loading) return h('div', { style: S.card }, header, h('div', { style: S.muted }, t('loading')))
       if (error && items.length === 0) {
         return h('div', { style: S.card }, header, h('div', { style: S.error }, error),
