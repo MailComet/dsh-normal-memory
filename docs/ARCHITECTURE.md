@@ -1,4 +1,4 @@
-# 架构（0.2.0）
+# 架构（0.2.0 / 0.2.1 文档更正）
 
 ## 1. 总览
 
@@ -89,7 +89,7 @@ related: []
 
 ### 4.1 核心投影（每轮，历史外）
 
-`systemPrompt.context` name `normal-memory:core`，order 945。内容来自 `core`/`pin` 的 verified 条目，按 pin/core/importance/使用度排序，`coreProjectionBytes` 硬预算。空库返回空串，因此新项目零字节。它不写历史，压缩器碰不到；同一记忆状态生成同一字节串，保护前缀缓存。
+`systemPrompt.context` name `normal-memory:core`，order 945。内容来自 `core`/`pin` 的 verified 条目，按 pin/core/importance/使用度排序，`coreProjectionBytes` 硬预算。空库返回空串，因此新项目零字节。它不写历史，设计上避开压缩改写；但没有对所有宿主版本做端到端压缩回归。核心投影在同一记忆状态、同一使用度下字节稳定；写入、读取或动态召回会改变系统提示尾部，因此不是完整的前缀缓存保证。
 
 ### 4.2 会话快照（每会话一次）
 
@@ -167,5 +167,5 @@ verified/edit ──approval──► history/<id>/<ts>.md + entries
 
 ## 10. 测试与基准
 
-- `node --test test/*.test.js`：80 个测试，覆盖分词、frontmatter、安全、索引、快照、store、捕获、导入导出、命令、工具、冒烟、迁移。
-- `node scripts/eval.mjs`：30 条人工 fixture，curated hit@1=1.00 / MRR=1.00；308 条合成库 P50≈0.5ms（本机 Node 24）。这是**受控 fixture**，不是通用检索基准。
+- `node --test test/*.test.js`：82 个测试，覆盖分词、frontmatter、安全、索引、快照、store、捕获、导入导出、命令、工具、冒烟、迁移。
+- `node scripts/eval.mjs`：30 条人工 fixture，输出 hit@1/MRR/P50，仅用于排序回归；fixture 查询与条目高度对应，不能当作真实召回率或通用检索基准。

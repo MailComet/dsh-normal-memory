@@ -1,8 +1,9 @@
-# Normal Memory 0.2.0 审核材料
+# Normal Memory 0.2.0 审核材料（0.2.1 文档更正说明）
 
 > 生成时间：2026-12-05
 > 状态：本地 commit 已完成；发布步骤见第 6 节，执行结果以远端仓库和线上 URL 为准。
 > 基线：`f03a8f4`（0.1.0）；升级 commit：以仓库最新提交为准（本文件与升级在同一提交里）。
+> 0.2.1 说明：本文件记录 0.2.0 审核时状态；其中 fixture 数字不作为质量指标。0.2.1 修正 README/CHANGELOG 的过度断言，并补上提示注入标记与编辑脱敏。
 
 ## 1. 变更概览
 
@@ -22,13 +23,12 @@
 ## 3. 测试与评测
 
 ```text
-npm test        80 passed, 0 failed
-npm run eval    curated 30 queries: hit@1=1.000 MRR=1.000 P50≈0.15ms
-                synthetic 308 entries: hit@1=1.000 P50≈0.55ms P95≈1.87ms
+npm test        82 passed, 0 failed
+npm run eval    输出 30 条人工 fixture 的 hit@1/MRR/P50
 ```
 
 - 测试覆盖：分词、frontmatter、安全扫描、索引、快照、store、捕获、导入导出、命令、9 工具、冒烟、迁移、检索评测。
-- 评测是**受控 fixture**，不是通用检索基准；README 已注明。
+- 评测只用于排序回归；fixture 查询与条目高度对应，不列具体分数、不当作质量指标。
 
 ## 4. 本机安装验证
 
@@ -46,8 +46,10 @@ npm run eval    curated 30 queries: hit@1=1.000 MRR=1.000 P50≈0.15ms
 
 ## 5. 产物
 
-- Tarball：`packages/dsh-normal-memory/dsh-normal-memory-0.2.0.tgz`（123,755 bytes，33 个文件）
-- SHA-256：`f4b6782f0e4b145359cfc53a222ae64cdeb657d1a8e4513105617533cc69e103`
+- 0.2.0 tarball（历史）：`packages/dsh-normal-memory/dsh-normal-memory-0.2.0.tgz`（123,755 bytes）
+- 0.2.0 SHA-256（历史）：`f4b6782f0e4b145359cfc53a222ae64cdeb657d1a8e4513105617533cc69e103`
+- 0.2.1 文档更正版：`packages/dsh-normal-memory/dsh-normal-memory-0.2.1.tgz`（约 122 KB）
+- 0.2.1 SHA-256：`35d5c658fdf608ee5a410e0f57d0184227f589bfc635ca0c3d2e6176609d7f9f`
 - 包内容包含：`lib/`、`cordis.patch.yml`、`locale/`、`icon.svg`、`docs/`、`README.md`、`CHANGELOG.md`、`LICENSE`。
 
 ## 6. 发布步骤（审核后执行）
@@ -67,8 +69,8 @@ push 后可在 GitHub 建 `v0.2.0` tag / Release，并把 tarball 挂到 Release
 `sxyz.dev` 的 DSH 插件目录在部署机上没有写在本仓库（属于部署密钥/环境变量）。审核后按现有部署方式，把 tarball 放到 `https://sxyz.dev/dl/dsh/` 对应目录：
 
 ```bash
-# 占位：沿用你现有的 sxyz.dev 部署主机/路径，或复用 dsh-use-firefox 的 DEPLOY_HOST / DEPLOY_DSH_PATH
-scp dsh-normal-memory-0.2.0.tgz <DEPLOY_USER>@<DEPLOY_HOST>:<DEPLOY_DSH_PATH>/
+# 占位：沿用你现有的 sxyz.dev 部署别名/路径；用户偏好 rsync + 已有 ssh
+rsync -av dsh-normal-memory-0.2.0.tgz <SSH_ALIAS>:<DEPLOY_DSH_PATH>/
 ssh <DEPLOY_USER>@<DEPLOY_HOST> "cd '<DEPLOY_DSH_PATH>' && cp -f dsh-normal-memory-0.2.0.tgz dsh-normal-memory.tgz && { for f in *.tgz; do [ -f \"\$f\" ] && sha256sum \"\$f\"; done; } > SHA256SUMS"
 ```
 

@@ -31,7 +31,7 @@ function rank(entry, store, now) {
 
 function coreEntries(entries, store, now) {
   return entries
-    .filter(entry => entry.core || entry.pin)
+    .filter(entry => (entry.core || entry.pin) && entry.trust !== 'external')
     .sort((a, b) => rank(b, store, now) - rank(a, store, now))
 }
 

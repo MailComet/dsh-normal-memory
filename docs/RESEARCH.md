@@ -11,7 +11,7 @@
 
 | # | 插件 | 调研版本 | 作者/仓库 | 存储 | 召回/注入 | 最值得看的设计 |
 |---|---|---|---|---|---|---|
-| 1 | dsh-soul | 1.5.0 | 糖霜Official / icyaaaww/dsh-soul | SQLite 节点图 + 原文 span | 每轮 600B 图投影（历史外）+ `soul_recall` | 投影不进历史，压缩擦不到；确定性抽取；pin 独立预算 |
+| 1 | dsh-soul | 1.5.0 | 糖霜Official / icyaaaww/dsh-soul | SQLite 节点图 + 原文 span | 每轮 600B 图投影（历史外）+ `soul_recall` | 投影不进历史，按设计不受压缩改写；确定性抽取；pin 独立预算 |
 | 2 | dsh-rofm | 1.3.0 | 鄙人乃路人甲 / wall1234567/dsh-rofm | `memory/` 回忆文件夹 | pre-step 压力归档 + 关键词/α 概率召回 | 归档不调模型；评分由当前模型提交；零依赖 engine |
 | 3 | SurfCore | 0.8.6 | 玛露Marrow / Mieksido/surfcore | JSON 记忆卡 + Markdown 渲染 | 平台提示词注入（QQ/B站） | 清晰度阶梯、复习效应、永久锚点、隐私闸门 |
 | 4 | dsh-mnemon | 0.5.60 | omdsh-dev/dsh-mnemon | JSON/Markdown + Provider | Source×Strategy 每轮 View；16 工具 | Source/Strategy 分层、按轮冻结配额、回合记忆条 |
@@ -42,7 +42,7 @@
 
 最强的两类做法：
 
-- **dsh-soul / waystone / mneme** 把核心状态放 `systemPrompt.context`，每轮重算、不写历史，所以宿主压缩擦不到；dsh-soul 的 600B 投影在基准里把约束保留从 0% 拉到 100%。
+- **dsh-soul / waystone / mneme** 把核心状态放 `systemPrompt.context`，每轮重算、不写历史，所以按设计不受压缩改写；dsh-soul 的 600B 投影在基准里把约束保留从 0% 拉到 100%（作者自报，未复测）。
 - **hermes / delta / rofm** 把快照/差分作为一条合成 user 消息注入，依赖 `source.kind` 去重；优点是 KV 前缀稳定，缺点是压缩后可能丢，且新写入本会话不可见。
 
 对本插件的结论：**核心层用 `systemPrompt.context`，索引快照仍作为一次性消息**。两层各取所长，且核心层为空时零字节。

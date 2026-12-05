@@ -16,7 +16,7 @@ import {
 import { buildIndex, serializeIndex, renderMemoryMd, searchIndex } from './indexer.js'
 import { parseQuery, tokenize } from './tokenizer.js'
 import { UsageStore } from './usage.js'
-import { SCHEMA_VERSION, INDEX_VERSION, SNAPSHOT_VERSION } from './version.js'
+import { SCHEMA_VERSION, INDEX_VERSION, SNAPSHOT_VERSION, PLUGIN_VERSION } from './version.js'
 import { runMaintenance } from './maintenance.js'
 import { buildSnapshot, loadSnapshot, saveSnapshot } from './snapshot.js'
 
@@ -126,7 +126,7 @@ export class MemoryStore {
     }
     await this.atomicWrite(versionPath, `${JSON.stringify({
       schemaVersion: SCHEMA_VERSION,
-      pluginVersion: this.config.pluginVersion ?? '0.2.0',
+      pluginVersion: this.config.pluginVersion ?? PLUGIN_VERSION,
       migratedAt: isoNow(),
       from: version || 1,
     }, null, 2)}\n`)
@@ -193,7 +193,7 @@ export class MemoryStore {
     await writeFile(join(this.home, 'index', 'manifest.json'), JSON.stringify({
       schemaVersion: SCHEMA_VERSION,
       indexVersion: INDEX_VERSION,
-      pluginVersion: this.config.pluginVersion ?? '0.2.0',
+      pluginVersion: this.config.pluginVersion ?? PLUGIN_VERSION,
       builtAt: isoNow(),
       global: this.entries.global.length,
       projects: Object.fromEntries(this.scopes.map(scope => [scope.name, (this.entries.projects[scope.name] ?? []).length])),
@@ -340,6 +340,13 @@ export class MemoryStore {
     return normalizeEntry(merged, merged.body, { id: existing.id, status: merged.status, scope: existing.scope, now })
   }
 
+  markUntrusted(entry, injectionHits) {
+    if (!injectionHits || injectionHits.length === 0) return entry
+    entry.trust = 'external'
+    entry.tags = [...new Set([...(entry.tags ?? []), 'untrusted'])]
+    return entry
+  }
+
   // ── writes ────────────────────────────────────────────────────────────
 
   async writeCandidate(input, cwd) {
@@ -357,10 +364,11 @@ export class MemoryStore {
     const now = isoNow()
     const base = existing?.entry ?? null
     const entry = base
-      ? this.mergeForUpdate(base, { ...resolved, title }, { status: 'candidate', now })
+      ? this.mergeForUpdate(base, { ...resolved, title, body }, { status: 'candidate', now })
       : normalizeEntry({ ...resolved, title }, body, { id, status: 'candidate', scope: scope.name, now })
     entry.status = 'candidate'
     entry.scope = scope.name
+    this.markUntrusted(entry, injectionHits)
     const path = join(scope.dir, 'inbox', `${id}.md`)
     await this.mutate(async () => {
       await this.atomicWrite(path, serializeEntry(entry, entry.body))
@@ -379,10 +387,11 @@ export class MemoryStore {
     const existing = await this.findEntryIn(scope, id)
     const base = existing?.entry ?? null
     const entry = base
-      ? this.mergeForUpdate(base, { ...input, title }, { status: 'verified', now })
+      ? this.mergeForUpdate(base, { ...input, title, body }, { status: 'verified', now })
       : normalizeEntry({ ...input, title }, body, { id, status: 'verified', scope: scope.name, now })
     entry.status = 'verified'
     entry.scope = scope.name
+    this.markUntrusted(entry, injectionHits)
     const path = join(scope.dir, 'entries', `${id}.md`)
     await this.mutate(async () => {
       await this.backupCurrent(path, scope, id)
@@ -413,10 +422,11 @@ export class MemoryStore {
           const existing = await this.findEntryIn(scope, id)
           const base = existing?.entry ?? null
           const entry = base
-            ? this.mergeForUpdate(base, { ...input, title }, { status: 'candidate', now })
+            ? this.mergeForUpdate(base, { ...input, title, body }, { status: 'candidate', now })
             : normalizeEntry({ ...input, title }, body, { id, status: 'candidate', scope: scope.name, now })
           entry.status = 'candidate'
           entry.scope = scope.name
+          this.markUntrusted(entry, injectionHits)
           const path = join(scope.dir, 'inbox', `${id}.md`)
           await this.atomicWrite(path, serializeEntry(entry, entry.body))
           await this.appendAudit({
@@ -438,8 +448,15 @@ export class MemoryStore {
     const found = await this.findEntryIn(scope, input.id)
     if (!found) throw new Error(`未找到记忆 ${input.id}`)
     const now = isoNow()
-    const entry = this.mergeForUpdate(found.entry, input, { status: status ?? found.entry.status, now })
+    const body = String(input.body ?? found.entry.body).trim()
+    if (!body) throw new Error('body 不能为空')
+    const maxBody = this.config.maxBodyBytes ?? MAX_BODY_BYTES
+    if (Buffer.byteLength(body, 'utf8') > maxBody) throw new Error(`正文超过 ${maxBody} 字节，请先精简`)
+    const { redacted, hits: secretHits } = scanSecrets(body)
+    const injection = scanPromptInjection(redacted)
+    const entry = this.mergeForUpdate(found.entry, { ...input, body: redacted }, { status: status ?? found.entry.status, now })
     entry.scope = scope.name
+    this.markUntrusted(entry, injection.hits)
     const targetStatus = status ?? found.entry.status
     const targetKind = targetStatus === 'candidate' ? 'inbox' : 'entries'
     const path = join(scope.dir, targetKind, `${entry.id}.md`)
@@ -447,9 +464,12 @@ export class MemoryStore {
       if (targetKind === 'entries') await this.backupCurrent(join(scope.dir, 'entries', `${entry.id}.md`), scope, entry.id)
       await this.atomicWrite(path, serializeEntry(entry, entry.body))
       if (targetKind === 'entries') await rm(join(scope.dir, 'inbox', `${entry.id}.md`)).catch(() => {})
-      await this.appendAudit({ op: 'edit', scope: scope.name, id: entry.id, reason, fields: Object.keys(input), status: targetStatus })
+      await this.appendAudit({
+        op: 'edit', scope: scope.name, id: entry.id, reason, fields: Object.keys(input),
+        status: targetStatus, secretHits, injectionHits: injection.hits,
+      })
     })
-    return { ok: true, id: entry.id, scope: scope.name, status: entry.status, path, entry }
+    return { ok: true, id: entry.id, scope: scope.name, status: entry.status, path, entry, secretHits, injectionHits: injection.hits }
   }
 
   async backupCurrent(path, scope, id) {

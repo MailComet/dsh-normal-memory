@@ -64,6 +64,19 @@ test('memory_edit writes a candidate unless approved', async (t) => {
   assert.equal((await store.read('edit-me', 'global', env.cwd)).entry.body, '已批准的修改。')
 })
 
+test('memory_edit redacts secrets before writing', async (t) => {
+  const { env, store, tool } = await setup(t, { approval: 'allowed-once' })
+  await store.commit({ title: 'Edit secret', body: '原始正文。', scope: 'global' }, env.cwd)
+  const fakeApiKey = `sk-${'d'.repeat(24)}`
+  const result = await tool('memory_edit').execute({
+    id: 'edit-secret', scope: 'global', body: `token ${fakeApiKey}`, commit: true,
+  }, exec())
+  assert.match(result, /已确认修改/)
+  const body = (await store.read('edit-secret', 'global', env.cwd)).entry.body
+  assert.ok(!body.includes(fakeApiKey))
+  assert.match(body, /\[REDACTED\]/)
+})
+
 test('memory_pin, memory_search, memory_read and memory_stats work', async (t) => {
   const { env, store, tool } = await setup(t)
   await store.commit({ title: 'Searchable fact', body: '可检索的端口 8080。', scope: 'global', tags: ['api'] }, env.cwd)
