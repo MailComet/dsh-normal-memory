@@ -4,7 +4,7 @@
 
 定位：不神奇。Markdown 是事实源，检索是可重建的派生索引；没有向量库，没有后台常驻智能体；默认不依赖外部服务。
 
-0.2.0 在 0.1.0 的基础上增加了下面这些能力；0.2.1 修正文档中与证据不符的表述，并补上提示注入标记与编辑脱敏两处安全边界，数据模型不变：
+0.2.0 在 0.1.0 的基础上增加了下面这些能力；0.2.1 修正文档中与证据不符的表述并补上两处安全边界，0.2.2 修正 `engines` 兼容性声明（原范围按严格 semver 不包含实测的 `0.2.3-alpha.3` 预发布版）。数据模型不变：
 
 - 会话快照 + **每轮核心投影**（不写历史，设计上避开压缩改写）+ 触发式动态召回；
 - **混合检索**：BM25F + 精确短语/标题/别名 + 标签 + 前缀 + 字符二元模糊回退 + 可解释 `why`；
@@ -19,7 +19,7 @@
 
 ## 安装
 
-`engines` 声明 DSH 桌面端 `>=0.2.2-rc.1 <0.3.0-0`、Node.js 24+。本次只在 **DSH 0.2.3-alpha.3 / Node.js 24.22** 上实测；更早的 DSH 版本没有逐一验证。
+`engines` 声明 DSH 桌面端 `>=0.2.2-rc.1 <0.3.0-0`，并显式包含本次实测的 `0.2.3-alpha.3` 预发布版；Node.js 24+。本次只在 **DSH 0.2.3-alpha.3 / Node.js 24.22** 上实测；其他 DSH 版本没有逐一验证。
 
 已发布到 GitHub 和 `sxyz.dev`。在 DSH 插件页的安装入口粘贴稳定地址：
 
@@ -27,10 +27,10 @@
 https://sxyz.dev/dl/dsh/dsh-normal-memory.tgz
 ```
 
-固定 0.2.1 版本：
+固定 0.2.2 版本：
 
 ```text
-https://sxyz.dev/dl/dsh/dsh-normal-memory-0.2.1.tgz
+https://sxyz.dev/dl/dsh/dsh-normal-memory-0.2.2.tgz
 ```
 
 校验和：
@@ -44,7 +44,7 @@ https://sxyz.dev/dl/dsh/SHA256SUMS
 ```bash
 pnpm install
 pnpm build
-pnpm pack          # 生成 dsh-normal-memory-0.2.1.tgz
+pnpm pack          # 生成 dsh-normal-memory-0.2.2.tgz
 ```
 
 然后在 DSH 插件页 **Plugins → Add plugin** 选择这个 tarball，或安装本地目录。
