@@ -54,6 +54,8 @@ npm run eval    输出 30 条人工 fixture 的 hit@1/MRR/P50
 - 0.2.2 SHA-256：`2dcb6a564fe23145fe01a1599c8659d3b81c4f5457559c877d50b0ef51206c68`
 - 0.2.3 官方版本口径修正版：`packages/dsh-normal-memory/dsh-normal-memory-0.2.3.tgz`
 - 0.2.3 SHA-256：`e58daa56943be650da258b53164b4e7ce865b6f3454987e7b71962359c645ade`
+- 0.2.4 发布渠道口径修正版：`packages/dsh-normal-memory/dsh-normal-memory-0.2.4.tgz`
+- 0.2.4 SHA-256：`3220e63d357fef9fe36569e6ba0441ce0413ee3c56aa94c2c1caf01bdd086f5e`
 - 包内容包含：`lib/`、`cordis.patch.yml`、`locale/`、`icon.svg`、`docs/`、`README.md`、`CHANGELOG.md`、`LICENSE`。
 
 ## 6. 发布步骤（审核后执行）

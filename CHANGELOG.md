@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.4 — 2026-12-05
+
+按 DSH 的实际发布渠道修正 `engines.dsh`。版本口径：
+
+- 官方仓库 master：`0.2.3-alpha.3`
+- npm `latest` / `next`：`0.2.2-rc.5`
+- npm `alpha`：`0.2.3-alpha.3`
+- 本机运行：`0.2.3-alpha.3`
+- 本包 `peerDependencies`：`0.2.2-rc.5`
+
+原来的 `^0.2.3-alpha.3` 只覆盖 alpha 通道，会拒绝 npm `latest` 的稳定版用户。现改为 `^0.2.2-rc.5 || ^0.2.3-alpha.3`，同时覆盖稳定版和 alpha；DSH 的兼容检查本身使用 `includePrerelease`。功能不变。
+
 ## 0.2.3 — 2026-12-05
 
 按 DSH 官方 `dsh-version` 规则修正 `engines.dsh`：官方仓库当前版本是 `0.2.3-alpha.3`，规则要求用运行版本作为下界并原样带预发布后缀，因此改为 `^0.2.3-alpha.3`。0.2.2 的 `>=0.2.2-rc.1 <0.3.0-0 || 0.2.3-alpha.3` 把下界写低到了未验证的 0.2.2，已废弃。功能不变。

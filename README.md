@@ -4,7 +4,7 @@
 
 定位：不神奇。Markdown 是事实源，检索是可重建的派生索引；没有向量库，没有后台常驻智能体；默认不依赖外部服务。
 
-0.2.0 在 0.1.0 的基础上增加了下面这些能力；0.2.1 修正文档中与证据不符的表述并补上两处安全边界，0.2.3 按 DSH 官方 `dsh-version` 规则把 `engines.dsh` 改为官方当前版本 `^0.2.3-alpha.3`。数据模型不变：
+0.2.0 在 0.1.0 的基础上增加了下面这些能力；0.2.1 修正文档中与证据不符的表述并补上两处安全边界，0.2.4 按 DSH 的实际发布渠道修正 `engines.dsh`。数据模型不变：
 
 - 会话快照 + **每轮核心投影**（不写历史，设计上避开压缩改写）+ 触发式动态召回；
 - **混合检索**：BM25F + 精确短语/标题/别名 + 标签 + 前缀 + 字符二元模糊回退 + 可解释 `why`；
@@ -19,7 +19,15 @@
 
 ## 安装
 
-`engines` 声明 DSH 桌面端 `^0.2.3-alpha.3`（即官方当前版本 `0.2.3-alpha.3` 作为下界；按官方规则，它接受 0.2.3、0.2.9 等 0.2.x，不接受 0.3.0）；Node.js 24+。本次只在 **DSH 0.2.3-alpha.3 / Node.js 24.22** 上实测。
+`engines` 声明 DSH 桌面端 `^0.2.2-rc.5 || ^0.2.3-alpha.3`；Node.js 24+。
+
+版本口径：
+
+- `^0.2.2-rc.5` 对齐 npm `latest` / `next`、本包 `peerDependencies` 和 desktop profile lock 的 `0.2.2-rc.5`；
+- `^0.2.3-alpha.3` 对齐本机运行的 alpha 通道和官方仓库 master 的 `0.2.3-alpha.3`；
+- DSH 的兼容检查使用 `includePrerelease`，所以 `0.2.3-alpha.3` 本来也能被 `^0.2.2-rc.5` 覆盖，这里显式写出两个分支。
+
+本次只在 **DSH 0.2.3-alpha.3 / Node.js 24.22** 上端到端实测；`0.2.2-rc.5` 只确认了所用 API 存在，没有单独跑完整回归。
 
 已发布到 GitHub 和 `sxyz.dev`。在 DSH 插件页的安装入口粘贴稳定地址：
 
@@ -27,10 +35,10 @@
 https://sxyz.dev/dl/dsh/dsh-normal-memory.tgz
 ```
 
-固定 0.2.3 版本：
+固定 0.2.4 版本：
 
 ```text
-https://sxyz.dev/dl/dsh/dsh-normal-memory-0.2.3.tgz
+https://sxyz.dev/dl/dsh/dsh-normal-memory-0.2.4.tgz
 ```
 
 校验和：
@@ -44,7 +52,7 @@ https://sxyz.dev/dl/dsh/SHA256SUMS
 ```bash
 pnpm install
 pnpm build
-pnpm pack          # 生成 dsh-normal-memory-0.2.3.tgz
+pnpm pack          # 生成 dsh-normal-memory-0.2.4.tgz
 ```
 
 然后在 DSH 插件页 **Plugins → Add plugin** 选择这个 tarball，或安装本地目录。
