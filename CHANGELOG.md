@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.9 — 2026-12-15
+
+- 兼容 DSH `0.3.0-rc.1`：`engines.dsh` 从 `^0.2.3-alpha.4` 改为 `^0.3.0-rc.1`（以运行版本作下界、
+  原样带预发布后缀的官方规则）。`^0.2.3-alpha.4` 的上界是 `0.3.0`，升级到 `0.3.0-rc.1` 后会整包被
+  loader 跳过（`incompatible-version`）。功能与数据格式不变。
+- `peerDependencies` 里的 `@deepseek-ai/dsh-llm` / `@deepseek-ai/dsh-tools` 同步放宽为同一区间。
+- 在 `0.3.0-rc.1` 上实测：插件正常激活，`memory_stats` / `memory_search` 正常。
+
+## 0.2.8 — 2026-12-06
+
+- 兼容 DSH `0.2.3-alpha.4`：`engines.dsh` 从精确的 `0.2.3-alpha.3` 改为 `^0.2.3-alpha.4`
+  （官方 `dsh-version` 规则：以运行版本为下界、原样带预发布后缀）。此前每次 DSH 升 alpha 都会因
+  `engines.dsh` 不满足而整包被 loader 跳过（`dsh: skipping profile bundle …`）。
+- `peerDependencies` 对齐 `0.2.3-alpha.4`：cordis `~4.2.0-alpha.3`、schemastery `~3.20.0-alpha.3`、
+  dsh-llm / dsh-tools `0.2.3-alpha.4`。功能与数据格式不变。
+- 在 `0.2.3-alpha.4` 上实测：包正常激活，`GET /normal-memory/api/memories` 正常返回。
+- 88 个测试。
+
 ## 0.2.7 — 2026-12-05
 
 - 改为插件自行记忆：`memory_write` 和自动捕获直接写入 verified，不再逐条等待审批。

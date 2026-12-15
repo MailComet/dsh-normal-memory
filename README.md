@@ -6,10 +6,12 @@
 
 ## 支持版本
 
-- DSH：`0.2.3-alpha.3`（当前使用版本；其他版本未验证）
+- DSH：`^0.3.0-rc.1`（在 `0.3.0-rc.1` 上验证）
 - Node.js：`24+`
 
-`engines.dsh` 只声明这个实际使用的 DSH 版本，不写未发布的范围。
+`engines.dsh` 按官方 `dsh-version` 规则写成以运行版本为下界的范围，预发布后缀原样保留：`0.2.3` 时写
+`^0.2.3-alpha.4`，`0.3.0-rc.1` 时写 `^0.3.0-rc.1`。DSH 的 0.x 里次版本号是破坏性边界，所以每次 DSH
+跨次版本升级都要随插件版本一起改这一行；`packages` 里的 peer 声明同步跟随。
 
 ## 功能
 
@@ -32,10 +34,10 @@
 https://sxyz.dev/dl/dsh/dsh-normal-memory.tgz
 ```
 
-固定 `0.2.7`：
+固定 `0.2.9`：
 
 ```text
-https://sxyz.dev/dl/dsh/dsh-normal-memory-0.2.7.tgz
+https://sxyz.dev/dl/dsh/dsh-normal-memory-0.2.9.tgz
 ```
 
 校验和：
@@ -197,7 +199,7 @@ trust: user
 
 ## 限制
 
-- 只在 DSH `0.2.3-alpha.3` 上验证；其他 DSH 版本不声明支持。
+- 在 DSH `0.3.0-rc.1` 上验证；`engines.dsh` 为 `^0.3.0-rc.1`，覆盖 `0.3.x`。
 - 记忆管理在 `/memory list` 的命令结果里可视化；没有独立的设置页。
 - 不做上下文压缩/归档，交给 DSH 自身。
 - 不做跨机器同步，用导出/导入迁移。
@@ -214,7 +216,7 @@ pnpm build    # src → lib（纯拷贝 + 语法检查）
 pnpm pack     # 出 tarball
 ```
 
-运行时依赖由 DSH 桌面端提供；本包 peer 声明与当前使用的 DSH `0.2.3-alpha.3` 对应的版本一致。唯一自带依赖是 js-yaml，无原生模块。
+运行时依赖由 DSH 桌面端提供；本包 peer 声明与 DSH `0.2.3-alpha.4` 对应的版本一致。唯一自带依赖是 js-yaml，无原生模块。
 
 ## 文档
 
